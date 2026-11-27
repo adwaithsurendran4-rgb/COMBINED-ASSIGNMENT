@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parity Bit Generator &amp; Checker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="pageContainer" class="page">
+    <header class="top-header">
+        <div>
+            <p class="eyebrow"><span class="dot"></span>COMPUTER NETWORKS PRACTICAL</p>
+            <h1>PARITY BIT GENERATOR &amp; CHECKER</h1>
+            <p class="subtitle">Generate parity bits and detect transmission errors using binary logic.</p>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" id="tableBtn" class="toolbar-btn" onclick="toggleTruthTable()">Show Truth Table</button>
+            <button type="button" id="explainBtn" class="toolbar-btn" onclick="toggleExplanation()">Show Explanation</button>
+            <button type="button" id="themeBtn" class="toolbar-btn" onclick="toggleTheme()">Dark Mode</button>
+        </div>
+    </header>
+
+    <div class="toggle-bar">
+        <div class="toggle-group">
+            <span class="toggle-title">Operation</span>
+            <div class="segmented">
+                <button type="button" id="opGenerate" class="seg-btn active" onclick="setOperation('generate')">Generate Parity</button>
+                <button type="button" id="opCheck" class="seg-btn" onclick="setOperation('check')">Check Parity</button>
+            </div>
+        </div>
+
+        <div class="toggle-group">
+            <span class="toggle-title">Parity Type</span>
+            <div class="segmented">
+                <button type="button" id="typeEven" class="seg-btn active" onclick="setParityType('even')">Even Parity</button>
+                <button type="button" id="typeOdd" class="seg-btn" onclick="setParityType('odd')">Odd Parity</button>
+            </div>
+        </div>
+    </div>
+
+    <main id="dashboardGrid" class="dashboard">
+        <div class="col">
+            <section id="generatorSection" class="card section-panel">
+                <div class="card-between">
+                    <div class="card-head">
+                        <span class="step-num">01</span>
+                        <h2>Parity Bit Generator</h2>
+                    </div>
+                    <span id="genCount" class="muted-mono">6 / 32 bits</span>
+                </div>
+
+                <label for="genInput" class="field-label">Enter Binary Data</label>
+                <div class="bin-input-wrap">
+                    <span class="bin-prefix">BIN</span>
+                    <input type="text" id="genInput" value="110010" maxlength="32" placeholder="e.g. 110010" oninput="updateGenCount()" onkeydown="if (event.key === 'Enter') calculateParity();">
+                </div>
+                <p class="helper-text">Only 0s and 1s allowed. Maximum 32 bits.</p>
+
+                <div class="examples-row">
+                    <span class="muted-text">Examples:</span>
+                    <button type="button" class="chip-btn" onclick="setGenExample('110010')">110010</button>
+                    <button type="button" class="chip-btn" onclick="setGenExample('10011')">10011</button>
+                    <button type="button" class="chip-btn" onclick="setGenExample('1010101')">1010101</button>
+                </div>
+
+                <div class="action-row">
+                    <button type="button" class="primary-btn" onclick="calculateParity()">Calculate</button>
+                    <button type="button" class="secondary-btn" onclick="clearGenerator()">Clear</button>
+                    <button type="button" class="secondary-btn" onclick="resetGenerator()">Reset</button>
+                </div>
+
+                <div id="genAlert" class="alert-msg ok">Parity generated successfully for 110010.</div>
+
+                <button type="button" id="sendCheckBtn" class="handoff-btn" onclick="sendToChecker()">Send to Check Parity &rarr;</button>
+            </section>
+
+            <section id="checkerSection" class="card section-panel hidden">
+                <div class="card-between">
+                    <div class="card-head">
+                        <span class="step-num">01</span>
+                        <h2>Parity Bit Checker</h2>
+                    </div>
+                    <span id="checkCount" class="muted-mono">7 / 33 bits</span>
+                </div>
+
+                <label for="checkInput" class="field-label">Enter Received Binary Data</label>
+                <div class="bin-input-wrap">
+                    <span class="bin-prefix">BIN</span>
+                    <input type="text" id="checkInput" value="1100101" maxlength="33" placeholder="e.g. 1100101" oninput="updateCheckCount()" onkeydown="if (event.key === 'Enter') checkParity();">
+                </div>
+                <p class="helper-text">Only 0s and 1s allowed. Includes data bits + parity bit.</p>
+
+                <div class="inline-parity">
+                    <span class="muted-text">Parity Selection:</span>
+                    <div class="segmented">
+                        <button type="button" id="chkEvenBtn" class="seg-btn active" onclick="setParityType('even')">Even Parity</button>
+                        <button type="button" id="chkOddBtn" class="seg-btn" onclick="setParityType('odd')">Odd Parity</button>
+                    </div>
+                </div>
+
+                <div class="examples-row">
+                    <span class="muted-text">Examples:</span>
+                    <button type="button" class="chip-btn" onclick="setCheckExample('1100101')">1100101</button>
+                    <button type="button" class="chip-btn" onclick="setCheckExample('1100100')">1100100</button>
+                </div>
+
+                <div class="action-row">
+                    <button type="button" class="primary-btn" onclick="checkParity()">Check</button>
+                    <button type="button" class="secondary-btn" onclick="clearChecker()">Clear</button>
+                    <button type="button" class="secondary-btn" onclick="resetChecker()">Reset</button>
+                </div>
+
+                <div id="checkAlert" class="alert-msg ok">VALID — Even parity verified (4 ones).</div>
+            </section>
+
+            <section id="explanationCard" class="card explain-card section-panel hidden">
+                <div class="card-between">
+                    <h3>Calculation Explanation</h3>
+                    <span id="explainTag" class="muted-mono">STEP-BY-STEP</span>
+                </div>
+                <ol id="explainSteps"></ol>
+            </section>
+        </div>
+
+        <div class="col">
+            <section class="console-card">
+                <div class="console-top">
+                    <span class="console-title">&gt;_ Output Console</span>
+                    <div class="console-top-right">
+                        <span id="consoleStatus" class="console-status ok">OK</span>
+                        <button type="button" id="copyBtn" class="copy-btn" onclick="copyOutput()">Copy</button>
+                    </div>
+                </div>
+
+                <div id="genConsole">
+                    <div class="console-line">
+                        <span>Input Data</span>
+                        <strong id="outOrigData">110010</strong>
+                    </div>
+                    <div class="console-line">
+                        <span>Number of 1s</span>
+                        <strong id="outOnes">3 (odd)</strong>
+                    </div>
+                    <div class="console-line">
+                        <span>Number of 0s</span>
+                        <strong id="outZeros">3</strong>
+                    </div>
+                    <div class="console-line">
+                        <span id="outParityLabel">Even Parity Bit</span>
+                        <strong id="outParityBit" class="bit-val">1</strong>
+                    </div>
+                    <div class="console-line result-row">
+                        <span>Transmitted Data</span>
+                        <strong><span id="outFrameData">110010</span><span id="outFrameBit" class="parity-tag">1</span></strong>
+                    </div>
+                </div>
+
+                <div id="checkConsole" class="hidden">
+                    <div class="console-line">
+                        <span>Received Data</span>
+                        <strong id="outChkData">1100101</strong>
+                    </div>
+                    <div class="console-line">
+                        <span>Total 1s / 0s</span>
+                        <strong id="outChkCounts">4 (even) / 3</strong>
+                    </div>
+                    <div class="console-line">
+                        <span>Selected Parity</span>
+                        <strong id="outChkType">Even Parity</strong>
+                    </div>
+                    <div class="console-line result-row">
+                        <span>Result</span>
+                        <span id="outVerifyBadge" class="verify-badge valid">VALID</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-between">
+                    <h3>Bit Visualization</h3>
+                    <div class="legend">
+                        <span><i class="leg-dot data"></i> Data bits</span>
+                        <span><i class="leg-dot parity"></i> Parity bit</span>
+                    </div>
+                </div>
+
+                <div id="bitsRow" class="bits-row"></div>
+                <div class="bits-info">
+                    <strong id="bitsHeadline">Balanced with Even Parity</strong>
+                    <span id="bitsSummary">3 ones + 1 parity bit = 4 total ones</span>
+                </div>
+            </section>
+        </div>
+
+        <section id="truthTableCard" class="card section-panel hidden">
+            <div class="card-between tight">
+                <div class="card-head">
+                    <span class="step-num">02</span>
+                    <h3>3-Bit Parity Truth Table</h3>
+                </div>
+                <span class="muted-mono">Click row</span>
+            </div>
+            <table class="truth-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>1s</th>
+                        <th>Even</th>
+                        <th>Odd</th>
+                        <th>Even Frame</th>
+                        <th>Odd Frame</th>
+                    </tr>
+                </thead>
+                <tbody id="truthTableBody">
+                    <tr data-bits="000" onclick="loadTruthRow('000')"><td>000</td><td>0</td><td class="p-cell-even">0</td><td class="p-cell-odd">1</td><td>0000</td><td>0001</td></tr>
+                    <tr data-bits="001" onclick="loadTruthRow('001')"><td>001</td><td>1</td><td class="p-cell-even">1</td><td class="p-cell-odd">0</td><td>0011</td><td>0010</td></tr>
+                    <tr data-bits="010" onclick="loadTruthRow('010')"><td>010</td><td>1</td><td class="p-cell-even">1</td><td class="p-cell-odd">0</td><td>0101</td><td>0100</td></tr>
+                    <tr data-bits="011" onclick="loadTruthRow('011')"><td>011</td><td>2</td><td class="p-cell-even">0</td><td class="p-cell-odd">1</td><td>0110</td><td>0111</td></tr>
+                    <tr data-bits="100" onclick="loadTruthRow('100')"><td>100</td><td>1</td><td class="p-cell-even">1</td><td class="p-cell-odd">0</td><td>1001</td><td>1000</td></tr>
+                    <tr data-bits="101" onclick="loadTruthRow('101')"><td>101</td><td>2</td><td class="p-cell-even">0</td><td class="p-cell-odd">1</td><td>1010</td><td>1011</td></tr>
+                    <tr data-bits="110" onclick="loadTruthRow('110')"><td>110</td><td>2</td><td class="p-cell-even">0</td><td class="p-cell-odd">1</td><td>1100</td><td>1101</td></tr>
+                    <tr data-bits="111" onclick="loadTruthRow('111')"><td>111</td><td>3</td><td class="p-cell-even">1</td><td class="p-cell-odd">0</td><td>1111</td><td>1110</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+</div>
+
+<script>
+    var currentOperation = "generate";
+    var currentParityType = "even";
+    var showExplanation = false;
+    var showTruthTable = false;
+    var lastCopyText = "";
+    var lastTransmitted = "1100101";
+
+    function isValidBinary(str, maxLen) {
+        if (str.length === 0 || str.length > maxLen) {
+            return false;
+        }
+        for (var i = 0; i < str.length; i++) {
+            if (str[i] !== "0" && str[i] !== "1") {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function countChar(str, ch) {
+        var count = 0;
+        for (var i = 0; i < str.length; i++) {
+            if (str[i] === ch) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    function toggleTheme() {
+        var isDark = document.body.classList.toggle("dark-mode");
+        document.getElementById("themeBtn").textContent = isDark ? "Light Mode" : "Dark Mode";
+    }
+
+    function toggleExplanation() {
+        showExplanation = !showExplanation;
+        var card = document.getElementById("explanationCard");
+        var btn = document.getElementById("explainBtn");
+        if (showExplanation) {
+            card.classList.remove("hidden");
+            btn.textContent = "Hide Explanation";
+        } else {
+            card.classList.add("hidden");
+            btn.textContent = "Show Explanation";
+        }
+    }
+
+    function toggleTruthTable() {
+        showTruthTable = !showTruthTable;
+        var card = document.getElementById("truthTableCard");
+        var page = document.getElementById("pageContainer");
+        var grid = document.getElementById("dashboardGrid");
+        var btn = document.getElementById("tableBtn");
+        if (showTruthTable) {
+            card.classList.remove("hidden");
+            page.classList.add("with-table");
+            grid.classList.add("with-table");
+            btn.textContent = "Hide Truth Table";
+        } else {
+            card.classList.add("hidden");
+            page.classList.remove("with-table");
+            grid.classList.remove("with-table");
+            btn.textContent = "Show Truth Table";
+        }
+    }
+
+    function loadTruthRow(bits) {
+        if (currentOperation === "generate") {
+            setGenExample(bits);
+        } else {
+            var isEven = (currentParityType === "even");
+            var ones = countChar(bits, "1");
+            var pBit = isEven ? (ones % 2 === 0 ? "0" : "1") : (ones % 2 === 0 ? "1" : "0");
+            setCheckExample(bits + pBit);
+        }
+    }
+
+    function updateTruthTableHighlight(bits) {
+        var tbody = document.getElementById("truthTableBody");
+        if (!tbody) return;
+        var rows = tbody.getElementsByTagName("tr");
+        for (var i = 0; i < rows.length; i++) {
+            var rowBits = rows[i].getAttribute("data-bits");
+            if (bits && bits.length === 3 && rowBits === bits) {
+                rows[i].classList.add("active-row");
+            } else {
+                rows[i].classList.remove("active-row");
+            }
+        }
+    }
+
+    function setOperation(op) {
+        currentOperation = op;
+        document.getElementById("opGenerate").className = (op === "generate") ? "seg-btn active" : "seg-btn";
+        document.getElementById("opCheck").className = (op === "check") ? "seg-btn active" : "seg-btn";
+
+        if (op === "generate") {
+            document.getElementById("generatorSection").classList.remove("hidden");
+            document.getElementById("checkerSection").classList.add("hidden");
+            document.getElementById("genConsole").classList.remove("hidden");
+            document.getElementById("checkConsole").classList.add("hidden");
+            calculateParity();
+        } else {
+            document.getElementById("generatorSection").classList.add("hidden");
+            document.getElementById("checkerSection").classList.remove("hidden");
+            document.getElementById("genConsole").classList.add("hidden");
+            document.getElementById("checkConsole").classList.remove("hidden");
+            checkParity();
+        }
+    }
+
+    function setParityType(type) {
+        currentParityType = type;
+        var isEven = (type === "even");
+
+        document.getElementById("typeEven").className = isEven ? "seg-btn active" : "seg-btn";
+        document.getElementById("typeOdd").className = isEven ? "seg-btn" : "seg-btn active";
+        document.getElementById("chkEvenBtn").className = isEven ? "seg-btn active" : "seg-btn";
+        document.getElementById("chkOddBtn").className = isEven ? "seg-btn" : "seg-btn active";
+
+        if (isEven) {
+            document.body.classList.remove("odd-active");
+        } else {
+            document.body.classList.add("odd-active");
+        }
+
+        if (currentOperation === "generate") {
+            calculateParity();
+        } else {
+            checkParity();
+        }
+    }
+
+    function updateGenCount() {
+        var val = document.getElementById("genInput").value.trim();
+        document.getElementById("genCount").textContent = val.length + " / 32 bits";
+    }
+
+    function updateCheckCount() {
+        var val = document.getElementById("checkInput").value.trim();
+        document.getElementById("checkCount").textContent = val.length + " / 33 bits";
+    }
+
+    function setGenExample(bits) {
+        document.getElementById("genInput").value = bits;
+        updateGenCount();
+        calculateParity();
+    }
+
+    function setCheckExample(bits) {
+        document.getElementById("checkInput").value = bits;
+        updateCheckCount();
+        checkParity();
+    }
+
+    function clearVisualPanel(headline, summary, stepText) {
+        document.getElementById("bitsRow").innerHTML = "";
+        document.getElementById("bitsHeadline").textContent = headline;
+        document.getElementById("bitsSummary").textContent = summary;
+        renderExplanation([stepText]);
+        lastCopyText = "";
+    }
+
+    function resetGenDisplay(headline, summary, stepText) {
+        document.getElementById("outOrigData").textContent = "--";
+        document.getElementById("outOnes").textContent = "--";
+        document.getElementById("outZeros").textContent = "--";
+        document.getElementById("outParityBit").textContent = "-";
+        document.getElementById("outFrameData").textContent = "--";
+        document.getElementById("outFrameBit").textContent = "-";
+        clearVisualPanel(headline, summary, stepText);
+        lastTransmitted = "";
+        document.getElementById("sendCheckBtn").classList.add("hidden");
+    }
+
+    function resetCheckDisplay(headline, summary, stepText) {
+        document.getElementById("outChkData").textContent = "--";
+        document.getElementById("outChkCounts").textContent = "--";
+        var badge = document.getElementById("outVerifyBadge");
+        badge.className = "verify-badge";
+        badge.textContent = "--";
+        clearVisualPanel(headline, summary, stepText);
+    }
+
+    function clearGenerator() {
+        document.getElementById("genInput").value = "";
+        updateGenCount();
+        document.getElementById("genAlert").className = "alert-msg err";
+        document.getElementById("genAlert").textContent = "Input cleared. Enter binary data (0s and 1s).";
+        document.getElementById("consoleStatus").className = "console-status err";
+        document.getElementById("consoleStatus").textContent = "WAITING";
+        resetGenDisplay("No bits to display", "Enter binary digits and click Calculate.", "Input cleared. Enter 0s and 1s (up to 32 bits).");
+    }
+
+    function resetGenerator() {
+        document.getElementById("genInput").value = "110010";
+        updateGenCount();
+        calculateParity();
+    }
+
+    function clearChecker() {
+        document.getElementById("checkInput").value = "";
+        updateCheckCount();
+        document.getElementById("checkAlert").className = "alert-msg err";
+        document.getElementById("checkAlert").textContent = "Input cleared. Enter received binary data.";
+        document.getElementById("consoleStatus").className = "console-status err";
+        document.getElementById("consoleStatus").textContent = "WAITING";
+        resetCheckDisplay("No bits to display", "Enter received bits and click Check.", "Input cleared. Enter received binary bits.");
+    }
+
+    function resetChecker() {
+        document.getElementById("checkInput").value = lastTransmitted || "1100101";
+        updateCheckCount();
+        checkParity();
+    }
+
+    function sendToChecker() {
+        if (!lastTransmitted) {
+            return;
+        }
+        document.getElementById("checkInput").value = lastTransmitted;
+        updateCheckCount();
+        setOperation("check");
+    }
+
+    function renderBitBox(bitChar, label, extraClass) {
+        var item = document.createElement("div");
+        item.className = "bit-item";
+
+        var tile = document.createElement("div");
+        tile.className = "bit-tile" + (extraClass ? " " + extraClass : "");
+        tile.textContent = bitChar;
+
+        var idx = document.createElement("span");
+        idx.className = "bit-idx";
+        idx.textContent = label;
+
+        item.appendChild(tile);
+        item.appendChild(idx);
+        return item;
+    }
+
+    function renderExplanation(steps) {
+        var list = document.getElementById("explainSteps");
+        list.innerHTML = "";
+        for (var i = 0; i < steps.length; i++) {
+            var li = document.createElement("li");
+            li.textContent = steps[i];
+            list.appendChild(li);
+        }
+    }
+
+    function calculateParity() {
+        var bits = document.getElementById("genInput").value.trim();
+        var alertBox = document.getElementById("genAlert");
+        var status = document.getElementById("consoleStatus");
+
+        updateGenCount();
+
+        if (!isValidBinary(bits, 32)) {
+            alertBox.className = "alert-msg err";
+            alertBox.textContent = "Invalid input! Enter only 0s and 1s (1 to 32 bits).";
+            status.className = "console-status err";
+            status.textContent = "INVALID";
+            resetGenDisplay(
+                "Invalid input",
+                "Only 0s and 1s up to 32 bits are accepted.",
+                "Input validation failed: binary data must contain only 0 and 1 (1-32 bits)."
+            );
+            return;
+        }
+
+        var ones = countChar(bits, "1");
+        var zeros = countChar(bits, "0");
+        var isEvenCount = (ones % 2 === 0);
+        var evenBit = isEvenCount ? 0 : 1;
+        var oddBit = isEvenCount ? 1 : 0;
+
+        var isEvenMode = (currentParityType === "even");
+        var chosenBit = isEvenMode ? evenBit : oddBit;
+        var transmitted = bits + chosenBit;
+
+        lastTransmitted = transmitted;
+        document.getElementById("checkInput").value = transmitted;
+        updateCheckCount();
+        document.getElementById("sendCheckBtn").classList.remove("hidden");
+
+        alertBox.className = "alert-msg ok";
+        alertBox.textContent = "Success! " + (isEvenMode ? "Even" : "Odd") + " parity bit = " + chosenBit + " | Transmitted: " + transmitted;
+
+        status.className = "console-status ok";
+        status.textContent = "READY";
+
+        document.getElementById("outOrigData").textContent = bits;
+        document.getElementById("outOnes").textContent = ones + (isEvenCount ? " (even)" : " (odd)");
+        document.getElementById("outZeros").textContent = String(zeros);
+        document.getElementById("outParityLabel").textContent = isEvenMode ? "Even Parity Bit" : "Odd Parity Bit";
+        document.getElementById("outParityBit").textContent = String(chosenBit);
+        document.getElementById("outFrameData").textContent = bits;
+        document.getElementById("outFrameBit").textContent = String(chosenBit);
+
+        var bitsRow = document.getElementById("bitsRow");
+        bitsRow.innerHTML = "";
+        for (var i = 0; i < bits.length; i++) {
+            bitsRow.appendChild(renderBitBox(bits[i], String(i), ""));
+        }
+        var plus = document.createElement("span");
+        plus.className = "bit-plus";
+        plus.textContent = "+";
+        bitsRow.appendChild(plus);
+        bitsRow.appendChild(renderBitBox(String(chosenBit), "P", "parity-ok"));
+
+        var totalOnes = ones + chosenBit;
+        document.getElementById("bitsHeadline").textContent =
+            (isEvenMode ? "Even" : "Odd") + " parity frame ready";
+        document.getElementById("bitsSummary").textContent =
+            ones + " ones + " + chosenBit + " parity bit = " + totalOnes + " total ones";
+
+        updateTruthTableHighlight(bits);
+
+        renderExplanation([
+            "Count bits in " + bits + ": " + ones + " ones (" + (isEvenCount ? "even" : "odd") + ") and " + zeros + " zeros.",
+            isEvenMode
+                ? "Even Parity rule: " + (isEvenCount ? "ones are already even, so parity bit = 0." : "ones are odd, so parity bit = 1 to make total 1s even.")
+                : "Odd Parity rule: " + (isEvenCount ? "ones are even, so parity bit = 1 to make total 1s odd." : "ones are already odd, so parity bit = 0."),
+            "Append parity bit " + chosenBit + " to get transmitted data: " + transmitted + "."
+        ]);
+
+        lastCopyText =
+            "Input: " + bits + "\n" +
+            "Number of 1s: " + ones + " (" + (isEvenCount ? "even" : "odd") + ")\n" +
+            "Number of 0s: " + zeros + "\n" +
+            (isEvenMode ? "Even" : "Odd") + " parity bit: " + chosenBit + "\n" +
+            "Transmitted data: " + transmitted;
+    }
+
+    function checkParity() {
+        var bits = document.getElementById("checkInput").value.trim();
+        var alertBox = document.getElementById("checkAlert");
+        var status = document.getElementById("consoleStatus");
+
+        updateCheckCount();
+
+        if (!isValidBinary(bits, 33) || bits.length < 2) {
+            alertBox.className = "alert-msg err";
+            alertBox.textContent = "Invalid input! Enter only 0s and 1s (2 to 33 bits).";
+            status.className = "console-status err";
+            status.textContent = "INVALID";
+            resetCheckDisplay(
+                "Invalid frame",
+                "Enter at least 2 binary digits (data + parity bit).",
+                "Input validation failed: received data must have 2 to 33 bits of 0 and 1."
+            );
+            return;
+        }
+
+        var ones = countChar(bits, "1");
+        var zeros = countChar(bits, "0");
+        var isEvenMode = (currentParityType === "even");
+        var isValid = isEvenMode ? (ones % 2 === 0) : (ones % 2 !== 0);
+
+        alertBox.className = isValid ? "alert-msg ok" : "alert-msg err";
+        alertBox.textContent = (isValid ? "VALID" : "ERROR DETECTED") + " \u2014 " +
+            (isEvenMode ? "Even" : "Odd") + " parity check with " + ones + " ones.";
+
+        status.className = isValid ? "console-status ok" : "console-status err";
+        status.textContent = isValid ? "VALID" : "ERROR";
+
+        document.getElementById("outChkData").textContent = bits;
+        document.getElementById("outChkCounts").textContent =
+            ones + (ones % 2 === 0 ? " (even)" : " (odd)") + " / " + zeros;
+        document.getElementById("outChkType").textContent = isEvenMode ? "Even Parity" : "Odd Parity";
+
+        var badge = document.getElementById("outVerifyBadge");
+        badge.className = isValid ? "verify-badge valid" : "verify-badge error";
+        badge.textContent = isValid ? "VALID" : "ERROR DETECTED";
+
+        var bitsRow = document.getElementById("bitsRow");
+        bitsRow.innerHTML = "";
+        for (var i = 0; i < bits.length; i++) {
+            var isLast = (i === bits.length - 1);
+            var cls = isLast ? (isValid ? "parity-ok" : "parity-err") : "";
+            var label = isLast ? "P" : String(i);
+            bitsRow.appendChild(renderBitBox(bits[i], label, cls));
+        }
+
+        document.getElementById("bitsHeadline").textContent = isValid ? "VALID frame" : "ERROR DETECTED";
+        document.getElementById("bitsSummary").textContent =
+            "Received " + ones + " ones under " + (isEvenMode ? "Even" : "Odd") + " parity";
+
+        var dataOnly = bits.slice(0, bits.length - 1);
+        updateTruthTableHighlight(dataOnly);
+
+        renderExplanation([
+            "Count total 1s in received frame " + bits + ": " + ones + " ones (" + zeros + " zeros).",
+            isEvenMode
+                ? "Even Parity check: total 1s % 2 is " + (ones % 2) + (isValid ? " (0 -> VALID)." : " (not 0 -> ERROR DETECTED).")
+                : "Odd Parity check: total 1s % 2 is " + (ones % 2) + (isValid ? " (not 0 -> VALID)." : " (0 -> ERROR DETECTED).")
+        ]);
+
+        lastCopyText =
+            "Received: " + bits + "\n" +
+            "Total 1s: " + ones + "\n" +
+            "Selected parity: " + (isEvenMode ? "Even Parity" : "Odd Parity") + "\n" +
+            "Result: " + (isValid ? "VALID" : "ERROR DETECTED");
+    }
+
+    function copyOutput() {
+        if (!lastCopyText) {
+            return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastCopyText);
+        }
+        var btn = document.getElementById("copyBtn");
+        btn.textContent = "Copied!";
+        setTimeout(function () {
+            btn.textContent = "Copy";
+        }, 1200);
+    }
+
+    calculateParity();
+</script>
+</body>
+</html>
